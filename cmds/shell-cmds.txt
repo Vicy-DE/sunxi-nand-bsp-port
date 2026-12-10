@@ -1,0 +1,10 @@
+dmesg | grep -iE "nand|nfc|sunxi_nand" | tail -25
+echo "--- devtree nand nodes ---"
+ls -d /proc/device-tree/soc/*nand* /proc/device-tree/soc/nfc* 2>/dev/null
+echo "--- nfc status ---"
+cat /proc/device-tree/soc/nfc@1c03000/status 2>/dev/null; echo
+echo "--- /dev/nand ---"
+ls -l /dev/nand* 2>/dev/null; echo "rc=$?"
+echo "--- modules ---"
+cat /proc/modules 2>/dev/null | grep sunxi
+echo "=== DIAG DONE ==="

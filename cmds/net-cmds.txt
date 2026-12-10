@@ -1,0 +1,7 @@
+ip -4 addr show end0 | grep inet
+ip -4 addr show wlan0 2>/dev/null | grep inet
+hostname -I
+which mkimage
+systemctl is-active ssh
+ls -la /dev/nand
+echo NETCHK-DONE

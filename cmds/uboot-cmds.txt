@@ -1,0 +1,6 @@
+fatload nand 0 0x46000000 uImage
+fatload nand 0 0x4b000000 uInitrd
+setenv fdt_high 0xffffffff
+setenv initrd_high 0xffffffff
+setenv bootargs console=ttyS0,115200 root=/dev/loop0 rootwait earlycon=uart8250,mmio32,0x01c28000 ignore_loglevel
+bootm 0x46000000 0x4b000000

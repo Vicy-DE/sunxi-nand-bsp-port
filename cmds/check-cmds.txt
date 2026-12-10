@@ -1,0 +1,6 @@
+root
+cubie
+uptime
+cat /proc/cmdline
+mount | grep " / "
+echo AUTOBOOT-VERIFIED

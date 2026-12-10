@@ -1,0 +1,7 @@
+root
+cubie
+uname -a
+head -1 /etc/os-release
+mount | grep " / "
+df -h / | tail -1
+echo CUBIE-NAND-DEBIAN-OK
