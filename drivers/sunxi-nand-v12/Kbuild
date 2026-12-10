@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+obj-m += sunxi_nand.o
+sunxi_nand-y := nfd/nand_blk.o nfd/nand_osal_for_linux.o \
+  lib/src/logic/bad_manage.o lib/src/logic/logic_cache.o lib/src/logic/logic_ctl.o \
+  lib/src/logic/mapping.o lib/src/logic/mapping_base.o lib/src/logic/mbr.o \
+  lib/src/logic/merge.o lib/src/logic/read_reclaim.o lib/src/logic/wear_levelling.o \
+  lib/src/physic/nand_phy.o lib/src/physic/nand_simple_r.o lib/src/physic/nand_simple_w.o \
+  lib/src/nfc/nfc_r.o lib/src/nfc/nfc_w.o \
+  lib/src/scan/nand_id.o lib/src/scan/nand_scan.o \
+  lib/src/format/nand_format.o
+
+ccflags-y += -I$(src)/lib/osal -I$(src)/lib/src/include -I$(src)/lib/src -I$(src)/nfd -I$(src)/include -I$(src)/compat-6x
+ccflags-y += -D__NO_FORTIFY -Wno-implicit-function-declaration -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast
+ccflags-y += -Wno-error -Wno-strict-prototypes -Wno-old-style-declaration -Wno-old-style-definition
+ccflags-y += -Wno-error=strict-prototypes -Wno-declaration-after-statement

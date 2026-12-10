@@ -1,0 +1,65 @@
+sunxi-nand-bsp-port - licensing notice
+=====================================
+
+Project files
+-------------
+Scripts, packaging sources, device-tree snippets, build glue and documentation
+written for this project are licensed under the GNU General Public License,
+version 2 or (at your option) any later version (SPDX: GPL-2.0-or-later).
+The full text of the GNU GPL version 2 is in LICENSE. Source files carry an
+SPDX-License-Identifier line.
+
+Third-party code (drivers/)
+---------------------------
+The NAND driver trees in drivers/ are derived from Allwinner's board support
+package (BSP) kernels. They are GPL-licensed vendor code and keep their
+original copyright and license notices. They were NOT relicensed.
+
+drivers/upstream-nand_sun7i-3.4/
+    Origin:    Allwinner linux-3.4 BSP kernel, modules/nand/nand_sun7i
+               (A20 / sun7i NAND FTL block driver, FTL version 0x13).
+    Copyright: (C) 2013 Allwinnertech, kevin.z.m <kevin@allwinnertech.com>
+    License:   GPL-2.0-only. The file headers read "under the terms of the
+               GNU General Public License version 2 as published by the Free
+               Software Foundation" (no "or later" clause); the module
+               declares MODULE_LICENSE("GPL").
+    Status:    unmodified reference copy.
+
+drivers/sunxi-nand-v13-bsp/
+    Identical to drivers/upstream-nand_sun7i-3.4/ in this snapshot.
+    License:   GPL-2.0-only (as above).
+
+drivers/sunxi-nand-v12/
+    Derived from the Allwinner nand_sun7i sources above and ported to
+    Linux 6.x by this project.
+    License:   GPL-2.0-only. Vendor files keep their headers. Vendor files
+               modified by this project (lib/src/include/nand_drv_cfg.h: FTL
+               version 0x12; lib/src/logic/mapping.c: mapping-table
+               initialisation) remain GPL-2.0-only. The rewritten kernel glue
+               (nfd/nand_blk.c, nfd/nand_osal_for_linux.c) is a derivative of
+               the vendor code and is marked GPL-2.0-only. Build files and the
+               compat header written for the port (Kbuild, Makefile,
+               compat-6x/) are GPL-2.0-or-later, which is compatible. The
+               resulting module as a whole is distributable under
+               GPL-2.0-only.
+
+drivers/sunxi-nand-6x-fseries/
+    Origin:    Allwinner BSP drivers/block/sunxi_nand tree ("F-series"
+               layout, see f20_nand_readme.txt).
+    Copyright: (C) Copyright 2007-2012 Allwinner Technology Co., Ltd.
+    License:   GPL-2.0-or-later. The file headers read "either version 2 of
+               the License, or (at your option) any later version". The 6.x
+               glue written for the port (nfd/nand_blk.c, nfd/dma_for_nand.c,
+               compat-6x/, Kbuild, Makefile) is GPL-2.0-or-later as well.
+
+Vendor build files without a notice of their own (for example lib/Makefile,
+nfd/Makefile, nandtest/Makefile) are part of the vendor GPL kernel trees and
+are covered by the license of the tree they belong to.
+
+Not included
+------------
+The following are used by the scripts but are not part of this repository:
+the Allwinner/Cubietech boot partition and the bootfix/FED flashing tool
+(CT_NandBoot), the Linux and U-Boot source trees, the Armbian and Raspberry Pi
+OS images, and all prebuilt binaries. Prebuilt modules and packages, where
+published, are release assets, not repository content.
