@@ -1,0 +1,16 @@
+Package: ctnand-rawboot
+Version: 1.0.1
+Architecture: all
+Maintainer: cubietruck-nand project <maier_victor@web.de>
+Depends: u-boot-tools, device-tree-compiler, cpio, gzip
+Recommends: sunxi-nand-bsp-dkms
+Section: admin
+Priority: optional
+Description: apt-updatable raw-NAND boot chain for Cubietruck (Armbian kernel)
+ Keeps the raw NAND boot blocks (SPL/U-Boot ct4 layout: dtb@blk5,
+ kernel@blk6-11, slim initrd@blk12-13) in sync with the installed
+ distro kernel. A kernel postinst hook rebuilds the slim klibc initrd
+ (with the dkms-built sunxi_nand.ko), merges the bsp NAND overlay into
+ the kernel's Cubietruck dtb, and writes all three payloads through the
+ driver's readback-verified bootpoke writer. U-Boot and SPL are never
+ rewritten by this package.

@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# ctnand-firstboot: zero-touch bring-up for freshly bootfix-flashed boards.
+# First boot happens via the BSP bring-up chain (FTL bootloader partition,
+# kernel 6.12.0 + v7 uInitrd). This service then writes the standalone raw
+# boot chain (SPL/U-Boot ct4/dtb/kernel/initrd, blocks 0-13) and reboots
+# into it. No UART, no FEL second step needed.
+set -u
+STAMP=/var/lib/ctnand/firstboot-done
+LOG=/var/log/ctnand-firstboot.log
+say(){ echo "ctnand-firstboot: $*" | tee -a "$LOG" > /dev/console 2>/dev/null || echo "ctnand-firstboot: $*"; }
+
+[ -e "$STAMP" ] && exit 0
+mkdir -p /var/lib/ctnand
+
+case "$(uname -r)" in
+*-current-sunxi)
+	# already running the standalone chain - nothing to install
+	say "already on standalone chain ($(uname -r)); marking done"
+	touch "$STAMP"
+	exit 0 ;;
+esac
+
+# need the v7 driver (bootpoke file writer) - loaded by the bring-up initrd
+mount -t debugfs none /sys/kernel/debug 2>/dev/null || true
+if [ ! -e /sys/module/sunxi_nand/parameters/ct_maxblk ] || \
+   [ ! -e /sys/kernel/debug/ct_nand/ct_bootpoke ]; then
+	say "ERROR: loaded sunxi_nand driver lacks the v7 writer (old bootloader"
+	say "image?). Staying on the BSP chain; will retry next boot."
+	say "Fix: flash bootloader-clean-v7, or FEL-boot with a v7 initrd and run"
+	say "     ct-install-bootchain --yes"
+	exit 0
+fi
+
+say "first boot via BSP chain - installing standalone raw-NAND boot chain..."
+if ct-install-bootchain --yes >>"$LOG" 2>&1; then
+	touch "$STAMP"
+	sync
+	say "boot chain installed OK - rebooting into the standalone system"
+	systemctl --no-block reboot
+else
+	say "FAILED (see $LOG). Staying on the BSP chain; will retry next boot."
+fi
+exit 0

@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/* --- Raw NAND (SK Hynix MLC) enablement for Cubietruck (added by setup) --- */
+&pio {
+	nand_pins: nand-pins {
+		pins = "PC0", "PC1", "PC2", "PC5",
+		       "PC8", "PC9", "PC10", "PC11",
+		       "PC12", "PC13", "PC14", "PC15",
+		       "PC16";
+		function = "nand0";
+	};
+
+	nand_cs0_pin: nand-cs0-pin {
+		pins = "PC4";
+		function = "nand0";
+	};
+
+	nand_rb0_pin: nand-rb0-pin {
+		pins = "PC6";
+		function = "nand0";
+	};
+};
+
+&nfc {
+	pinctrl-names = "default";
+	pinctrl-0 = <&nand_pins>, <&nand_cs0_pin>, <&nand_rb0_pin>;
+	status = "okay";
+
+	nand@0 {
+		reg = <0>;
+		allwinner,rb = <0>;
+		nand-ecc-mode = "hw";
+		nand-ecc-strength = <40>;       /* H27UCG8T2ATR min ECC: 40 bits */
+		nand-ecc-step-size = <1024>;    /* per 1024 bytes */
+		nand-on-flash-bbt;
+	};
+};

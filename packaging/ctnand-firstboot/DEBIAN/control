@@ -1,0 +1,14 @@
+Package: ctnand-firstboot
+Version: 1.2
+Architecture: all
+Maintainer: cubietruck-nand project <maier_victor@web.de>
+Depends: u-boot-cubietruck-nand, ctnand-rawboot
+Section: admin
+Priority: optional
+Description: zero-touch first-boot installer for the raw-NAND boot chain
+ On the first boot of a freshly flashed board (which comes up via the BSP
+ bring-up chain from the FTL bootloader partition, with the v7 sunxi_nand
+ driver), this oneshot service runs ct-install-bootchain --yes to write the
+ standalone boot chain (SPL/U-Boot ct4/dtb/kernel/initrd into raw NAND
+ blocks 0-13) and reboots into it. Needs no serial console and no second
+ FEL step. Stamps /var/lib/ctnand/firstboot-done and never runs again.

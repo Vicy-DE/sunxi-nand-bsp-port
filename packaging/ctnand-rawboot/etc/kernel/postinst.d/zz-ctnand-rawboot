@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Kernel postinst hook: after any linux-image install/upgrade, write the new
+# kernel + regenerated slim initrd + dtb into the raw NAND boot blocks so the
+# next reboot uses it. Runs LAST (zz-) so dkms has already built sunxi_nand
+# for the new kernel (dkms hooks run earlier in this same directory).
+set -e
+KVER="$1"
+[ -n "$KVER" ] || exit 0
+# only act on kernels that look like ours (armhf sunxi); skip anything else
+case "$KVER" in
+	*sunxi*|*armmp*|*ctnand*) ;;
+	*) echo "zz-ctnand-rawboot: skipping unrecognized kernel $KVER"; exit 0 ;;
+esac
+if ! /usr/sbin/ctnand-write-boot "$KVER"; then
+	echo "zz-ctnand-rawboot: WARNING: raw NAND boot blocks NOT updated for $KVER." >&2
+	echo "zz-ctnand-rawboot: the system will keep booting the previous kernel." >&2
+	echo "zz-ctnand-rawboot: fix the issue and run: ctnand-write-boot $KVER" >&2
+fi
+exit 0

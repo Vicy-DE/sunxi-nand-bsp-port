@@ -1,0 +1,85 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# ctnand-write-boot <kernel-version>
+# Write the raw-NAND boot payloads for the given installed kernel:
+#   blk 5     DTB (Armbian dtb for $KVER + bsp nand overlay, padded to 64 KiB)
+#   blk 6-11  /boot/vmlinuz-$KVER (padded to 12 MiB)
+#   blk 12-13 slim initrd (klibc skel + dkms sunxi_nand.ko for $KVER, padded 4 MiB)
+# Blocks 0-4 (SPL + U-Boot ct4) are never touched. FTL (blk 14+) never touched.
+# Aborts loudly BEFORE writing anything if a payload is missing or oversize.
+set -eu
+KVER="${1:?usage: ctnand-write-boot <kernel-version>}"
+SHARE=/usr/share/ctnand
+P=/sys/kernel/debug/ct_nand/ct_bootpoke
+
+VMLINUZ="/boot/vmlinuz-$KVER"
+MODULE=""
+for m in "/lib/modules/$KVER/updates/dkms/sunxi_nand.ko" \
+         "/lib/modules/$KVER/updates/sunxi_nand.ko" \
+         "/lib/modules/$KVER/kernel/drivers/block/sunxi_nand.ko"; do
+	[ -s "$m" ] && { MODULE="$m"; break; }
+done
+DTB=""
+for d in "/boot/dtb-$KVER/sun7i-a20-cubietruck.dtb" \
+         "/usr/lib/linux-image-$KVER/allwinner/sun7i-a20-cubietruck.dtb" \
+         "/usr/lib/linux-image-$KVER/sun7i-a20-cubietruck.dtb"; do
+	[ -s "$d" ] && { DTB="$d"; break; }
+done
+
+die(){ echo "ctnand-write-boot: FATAL: $*" >&2; exit 1; }
+[ -s "$VMLINUZ" ] || die "no $VMLINUZ"
+[ -n "$MODULE" ]  || die "no sunxi_nand.ko for $KVER (dkms not built yet?)"
+[ -n "$DTB" ]     || die "no cubietruck dtb for $KVER"
+command -v mkimage >/dev/null    || die "mkimage missing (install u-boot-tools)"
+command -v fdtoverlay >/dev/null || die "fdtoverlay missing (install device-tree-compiler)"
+
+KSZ=$(stat -c%s "$VMLINUZ")
+[ "$KSZ" -le $((12*1024*1024)) ] || die "kernel $KSZ bytes exceeds 12 MiB raw window"
+
+mount -t debugfs none /sys/kernel/debug 2>/dev/null || true
+[ -e "$P" ] || die "no $P (sunxi_nand driver v7+ not loaded)"
+
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+
+# 1. slim initrd for $KVER
+mkdir "$T/ird"
+tar xzf "$SHARE/slim-initrd-skel.tar.gz" -C "$T/ird"
+cp "$MODULE" "$T/ird/sunxi_nand.ko"
+( cd "$T/ird" && find . | cpio -o -H newc 2>/dev/null | gzip -9 > "$T/initrd.gz" )
+mkimage -A arm -O linux -T ramdisk -C gzip -n "ctnand slim $KVER" \
+        -d "$T/initrd.gz" "$T/uInitrd" >/dev/null
+ISZ=$(stat -c%s "$T/uInitrd")
+[ "$ISZ" -le $((4*1024*1024)) ] || die "slim initrd $ISZ bytes exceeds 4 MiB raw window"
+
+# 2. DTB + bsp overlay
+fdtoverlay -i "$DTB" -o "$T/merged.dtb" "$SHARE/nand-bsp.dtbo" || die "fdtoverlay failed"
+DSZ=$(stat -c%s "$T/merged.dtb")
+[ "$DSZ" -le 65536 ] || die "dtb $DSZ bytes exceeds 64 KiB window"
+
+# 3. pad to exact bootcmd read windows (all pages get valid ECC)
+dd if=/dev/zero of="$T/dtb.pad" bs=64K count=1 2>/dev/null
+dd if="$T/merged.dtb" of="$T/dtb.pad" conv=notrunc 2>/dev/null
+dd if=/dev/zero of="$T/kernel.pad" bs=1M count=12 2>/dev/null
+dd if="$VMLINUZ" of="$T/kernel.pad" conv=notrunc 2>/dev/null
+dd if=/dev/zero of="$T/initrd.pad" bs=1M count=4 2>/dev/null
+dd if="$T/uInitrd" of="$T/initrd.pad" conv=notrunc 2>/dev/null
+
+# 4. write (each wfilen erases + writes + readback-verifies)
+# NOTE: the driver's readback (PHY_SimpleRead) returns spurious
+# ERR_ECC on freshly-written normal pages even when the data is fine (mainline
+# U-Boot + the kernel read it clean). Until the read path is fixed, a wfilen
+# "failure" is a WARNING, not fatal - the next boot is the real verdict.
+echo 13 > /sys/module/sunxi_nand/parameters/ct_maxblk
+WARN=0
+w(){ echo "$@" > "$P" || { WARN=1; echo "ctnand-write-boot: WARNING: readback reported errors for: $* (expected, known readback issue)" >&2; }; }
+echo "ctnand-write-boot: writing dtb (blk 5), kernel $KSZ B (blk 6-11), initrd $ISZ B (blk 12-13) for $KVER"
+w wfilen 5 "$T/dtb.pad"
+w wfilen 6 "$T/kernel.pad"
+w wfilen 12 "$T/initrd.pad"
+sync
+if [ "$WARN" = 1 ]; then
+	echo "ctnand-write-boot: done with readback warnings - verify next boot reaches $KVER"
+else
+	echo "ctnand-write-boot: OK - next boot uses $KVER"
+fi

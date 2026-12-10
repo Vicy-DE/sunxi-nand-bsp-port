@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -e
+if [ "$1" = "configure" ]; then
+	systemctl daemon-reload 2>/dev/null || true
+	for u in ctnand-firstboot ctnand-hostkeys; do
+		systemctl enable "$u.service" 2>/dev/null || \
+			ln -sf "/lib/systemd/system/$u.service" \
+			   "/etc/systemd/system/multi-user.target.wants/$u.service"
+	done
+fi
